@@ -1,6 +1,6 @@
 # Portfolio tracker
 
-This is a separate Node/Express service that sends anonymous portfolio events to a Google Sheet.
+This is a separate Node/Express service that records portfolio events in Google Sheets.
 
 ## Setup
 
@@ -10,4 +10,6 @@ This is a separate Node/Express service that sends anonymous portfolio events to
 4. Deploy this folder as its own Node service (for example, on Render) and set the same environment values there.
 5. Set `VITE_ANALYTICS_URL` on the Vercel portfolio project to the tracker service URL, without `/api/track`.
 
-Tracked events: page views, session end, project-link clicks, resume downloads, and contact-link clicks. The frontend sends no data until `VITE_ANALYTICS_URL` is configured.
+On the first event, the service creates a `Site Analytics` tab with named columns and IST timestamps, plus an `Overview` tab with event counts and top pages/projects. It migrates valid existing events from `Sheet1` into the new tab and leaves the original tab untouched. Visitor IP addresses are recorded immediately after the session ID.
+
+Tracked events: page views, session end, project-link clicks, resume downloads, and contact-link clicks. The frontend sends no data until `VITE_ANALYTICS_URL` is configured. Because IP addresses are personal data, keep the spreadsheet access limited to intended viewers.
