@@ -16,7 +16,14 @@ const allowedOrigins = new Set([
 function isAllowedOrigin(origin) {
   if (!origin) return true;
   const normalized = origin.trim().replace(/\/+$/, "");
-  return allowedOrigins.has(normalized);
+  if (allowedOrigins.has(normalized)) return true;
+
+  try {
+    const { hostname, protocol } = new URL(normalized);
+    return protocol === "https:" && hostname.startsWith("portfolio-t53b-") && hostname.endsWith("-aditee2.vercel.app");
+  } catch {
+    return false;
+  }
 }
 const privateKey = GOOGLE_PRIVATE_KEY.trim().replace(/^['"]|['"]$/g, "").replace(/\\n/g, "\n");
 const auth = new google.auth.JWT(GOOGLE_SERVICE_ACCOUNT_EMAIL.trim(), null, privateKey, ["https://www.googleapis.com/auth/spreadsheets"]);
