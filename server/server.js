@@ -10,6 +10,18 @@ if (required.some((value) => !value)) throw new Error("Missing Google Sheets ana
 
 const permittedEvents = new Set(["page_view", "session_end", "project_click", "resume_download", "contact_click"]);
 const allowedOrigins = ALLOWED_ORIGINS.split(",").map((value) => value.trim().replace(/\/+$/, "")).filter(Boolean);
+function isAllowedOrigin(origin) {
+  if (!origin) return true;
+  const normalized = origin.trim().replace(/\/+$/, "");
+  if (allowedOrigins.includes(normalized)) return true;
+
+  try {
+    const { hostname, protocol } = new URL(normalized);
+    return protocol === "https:" && (hostname === "portfolio-t53b.vercel.app" || hostname.endsWith("-aaditee2.vercel.app"));
+  } catch {
+    return false;
+  }
+}
 const privateKey = GOOGLE_PRIVATE_KEY.trim().replace(/^['"]|['"]$/g, "").replace(/\\n/g, "\n");
 const auth = new google.auth.JWT(GOOGLE_SERVICE_ACCOUNT_EMAIL.trim(), null, privateKey, ["https://www.googleapis.com/auth/spreadsheets"]);
 const sheets = google.sheets({ version: "v4", auth });
@@ -40,8 +52,9 @@ function requestDetails(request) {
 
 const app = express();
 app.use(cors({ origin(origin, done) {
-  if (!origin || allowedOrigins.includes(origin.replace(/\/+$/, ""))) return done(null, true);
-  return done(new Error("Origin is not allowed"));
+  if (isAllowedOrigin(origin)) return done(null, true);
+  console.warn(`Rejected analytics origin: ${origin || "none"}`);
+  return done(null, false);
 }, methods: ["POST", "GET"] }));
 app.use(express.json({ limit: "32kb" }));
 
