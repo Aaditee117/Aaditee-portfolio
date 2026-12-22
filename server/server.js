@@ -72,7 +72,8 @@ app.post("/api/track", async (request, response) => {
   const { device, browser, os } = requestDetails(request);
   const row = [new Date().toISOString(), sessionId, eventType, detail, device, browser, os, screenResolution, language, timezone, referrer, visitorType, connectionType, touchSupport, colorDepth, platform];
   try {
-    await sheets.spreadsheets.values.append({ spreadsheetId: SHEET_ID.trim(), range: "Sheet1!A:P", valueInputOption: "USER_ENTERED", requestBody: { values: [row] } });
+    // Anchor table detection to the timestamp column; blank optional fields must not shift the row right.
+    await sheets.spreadsheets.values.append({ spreadsheetId: SHEET_ID.trim(), range: "Sheet1!A:A", valueInputOption: "USER_ENTERED", insertDataOption: "INSERT_ROWS", requestBody: { values: [row] } });
     console.info(`Analytics event stored: ${eventType}${detail ? ` (${detail})` : ""}`);
     response.status(202).json({ accepted: true });
   } catch (error) {
