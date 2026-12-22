@@ -182,4 +182,9 @@ app.post("/api/track", async (request, response) => {
   }
 });
 
-app.listen(PORT, () => console.log(`Analytics tracker listening on ${PORT}`));
+app.listen(PORT, () => {
+  console.log(`Analytics tracker listening on ${PORT}`);
+  ensureAnalyticsSheets()
+    .then(() => console.info("Analytics spreadsheet prepared with IST tabs"))
+    .catch((error) => console.error("Analytics spreadsheet setup failed", error.message));
+});
