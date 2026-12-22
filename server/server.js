@@ -17,7 +17,7 @@ function isAllowedOrigin(origin) {
 
   try {
     const { hostname, protocol } = new URL(normalized);
-    return protocol === "https:" && (hostname === "portfolio-t53b.vercel.app" || hostname.endsWith("-aaditee2.vercel.app"));
+    return protocol === "https:" && (hostname === "portfolio-t53b.vercel.app" || hostname.startsWith("portfolio-t53b-") && hostname.endsWith("-aditee2.vercel.app"));
   } catch {
     return false;
   }
