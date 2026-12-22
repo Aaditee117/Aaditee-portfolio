@@ -73,6 +73,7 @@ app.post("/api/track", async (request, response) => {
   const row = [new Date().toISOString(), sessionId, eventType, detail, device, browser, os, screenResolution, language, timezone, referrer, visitorType, connectionType, touchSupport, colorDepth, platform];
   try {
     await sheets.spreadsheets.values.append({ spreadsheetId: SHEET_ID.trim(), range: "Sheet1!A:P", valueInputOption: "USER_ENTERED", requestBody: { values: [row] } });
+    console.info(`Analytics event stored: ${eventType}${detail ? ` (${detail})` : ""}`);
     response.status(202).json({ accepted: true });
   } catch (error) {
     console.error("Analytics write failed", error.message);
