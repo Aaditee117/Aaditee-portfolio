@@ -40,8 +40,15 @@ function send(eventType, detail = "") {
 
   const endpoint = `${analyticsUrl}/api/track`;
   try {
-    if (navigator.sendBeacon?.(endpoint, new Blob([payload], { type: "application/json" }))) return;
-    fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: payload, keepalive: true }).catch(() => {});
+    if (eventType === "session_end" && navigator.sendBeacon?.(endpoint, new Blob([payload], { type: "application/json" }))) return;
+    fetch(endpoint, {
+      method: "POST",
+      mode: "cors",
+      credentials: "omit",
+      headers: { "Content-Type": "application/json" },
+      body: payload,
+      keepalive: true,
+    }).catch((error) => console.error("Portfolio analytics request failed", error));
   } catch {
     // Analytics must never interfere with portfolio use.
   }
