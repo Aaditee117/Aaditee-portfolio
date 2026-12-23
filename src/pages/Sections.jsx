@@ -1,18 +1,60 @@
-import { motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight, Award, BriefcaseBusiness, Code2, Database, Github, Linkedin, Mail, MapPin } from "lucide-react";
 import { certifications, profile, projects, skillGroups } from "../data/portfolio.js";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { trackContactClick, trackProjectClick, trackResumeDownload } from "../analytics.js";
 
 const Fade = ({ children }) => <motion.div initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: .15 }} transition={{ duration: .5 }}>{children}</motion.div>;
 function PipelineArt() { return <svg className="pipeline-art" viewBox="0 0 320 160" aria-hidden="true"><path d="M35 82H285" stroke="currentColor" strokeWidth="1" opacity=".35" /><path d="M120 47V117M200 47V117" stroke="currentColor" strokeWidth="1" opacity=".25" /><rect x="23" y="62" width="54" height="40" rx="5" fill="none" stroke="currentColor"/><rect x="93" y="39" width="54" height="40" rx="5" fill="none" stroke="currentColor"/><rect x="173" y="82" width="54" height="40" rx="5" fill="none" stroke="currentColor"/><rect x="243" y="59" width="54" height="40" rx="5" fill="none" stroke="currentColor"/><circle cx="85" cy="82" r="3" fill="currentColor"/><circle cx="160" cy="82" r="3" fill="currentColor"/><circle cx="235" cy="82" r="3" fill="currentColor"/></svg> }
-function HeroArt() { const labels = ["Data Ingestion", "Data Processing", "Data Storage", "Data Transformation", "Analytics & Insights"]; return <div className="hero-art hero-art-reference"><motion.img className="hero-graphic-reference" src="/hero-graphic-reference.png" alt="Layered data pipeline graphic" animate={{ y: [0, -5, 0] }} transition={{ duration: 5.5, repeat: Infinity, ease: "easeInOut" }} /><div className="art-dots">{Array.from({length:25},(_,i)=><i key={i}/>)}</div><div className="art-line">{labels.map(l=><div className="art-node" key={l}><b/><span>{l}</span></div>)}</div></div> }
+function HeroArt() {
+  const [activeTrack, setActiveTrack] = useState("data");
+  const swipeStart = useRef(null);
+  const reduceMotion = useReducedMotion();
+  const isData = activeTrack === "data";
+  const transition = reduceMotion ? { duration: 0 } : { duration: 0.3, ease: "easeOut" };
+  const stages = isData
+    ? [["01", "Connect sources", "Identify systems and schemas"], ["02", "Ingest & validate", "Reliable, quality-checked loads"], ["03", "Transform & model", "PySpark · Delta Lake"], ["04", "Serve & monitor", "Trusted data and pipeline health"]]
+    : [["01", "Plan", "Define requirements and scope"], ["02", "Design", "Shape architecture and interfaces"], ["03", "Develop", "Build features and APIs"], ["04", "Test", "Verify quality and behavior"], ["05", "Deploy", "Release to users"], ["06", "Maintain", "Monitor and improve"]];
+  const startSwipe = event => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    swipeStart.current = { x: event.clientX, y: event.clientY };
+  };
+  const finishSwipe = event => {
+    if (!swipeStart.current) return;
+    const deltaX = event.clientX - swipeStart.current.x;
+    const deltaY = event.clientY - swipeStart.current.y;
+    swipeStart.current = null;
+    if (Math.abs(deltaX) < 55 || Math.abs(deltaX) < Math.abs(deltaY) * 1.25) return;
+    setActiveTrack(deltaX < 0 ? "software" : "data");
+  };
+
+  return <div className="hero-art switchable-art">
+    <div className="track-switcher" role="group" aria-label="Choose a portfolio focus">
+      <button type="button" aria-pressed={isData} onClick={() => setActiveTrack("data")}>Data</button>
+      <button type="button" aria-pressed={!isData} onClick={() => setActiveTrack("software")}>Software</button>
+    </div>
+    <div className="track-stage" aria-live="polite" onPointerDown={startSwipe} onPointerUp={finishSwipe} onPointerCancel={() => { swipeStart.current = null; }}>
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div key={activeTrack} className="process-view" initial={reduceMotion ? false : { opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: -16 }} transition={transition} role="group" aria-label={isData ? "Data engineering workflow" : "Software development lifecycle"}>
+          <div className={`process-visual ${isData ? "data-process-visual" : "software-process-visual"}`}>
+            {isData ? <img className="data-visual" src="/hero-graphic-reference.png" alt="Layered data pipeline" /> : <Code2 size={88} strokeWidth={1} aria-hidden="true" />}
+          </div>
+          <div className="process-content">
+            <p className="capability-kicker">{isData ? "Data engineering" : "Software development"}</p>
+            <h3>{isData ? "From source to insight" : "Software development lifecycle"}</h3>
+            <ol className="process-stages">{stages.map(([number, title, description]) => <li key={number}><span>{number}</span><div><b>{title}</b><small>{description}</small></div></li>)}</ol>
+          </div>
+        </motion.div>
+      </AnimatePresence>
+    </div>
+  </div>;
+}
 
 export function Home() {
   const skillsCount = Object.values(skillGroups).reduce((total, items) => total + items.length, 0);
-  return <section className="hero page-wrap" aria-label={`${profile.name} ${profile.role} introduction`}><div className="hero-copy"><div className="hero-topline"><p className="status-badge"><i/>Available for work</p><p className="hero-location"><MapPin size={15}/>{profile.location}</p></div><p className="hero-eyebrow">AADITEE AGRAWAL <em/> SOFTWARE &amp; DATA ENGINEER</p><h1>I build reliable software, data platforms, and AI-powered products.</h1><p className="hero-sub">I’m a recent Computer Science Engineering graduate seeking software and data engineering opportunities. I build software products and scalable data systems with Python, React, TypeScript, SQL, Azure, Microsoft Fabric, and Databricks.</p><div className="actions"><a className="btn-primary" href="#software-projects">Software projects</a><a className="btn-secondary" href="#data-projects">Data projects</a></div><div className="stats"><div><b>{projects.length}</b><span>Projects</span></div><div><b>{skillsCount}</b><span>Skills</span></div><div><b>{certifications.length}</b><span>Selected credentials</span></div></div></div><HeroArt/><div className="hero-footer"><span/><i>Software</i> • <i>Data</i> • <i>AI</i> • <i>Engineering</i></div></section>
+  return <section className="hero page-wrap" aria-label={`${profile.name} ${profile.role} introduction`}><div className="hero-copy"><div className="hero-topline"><p className="status-badge"><i/>Available for work</p><p className="hero-location"><MapPin size={15}/>{profile.location}</p></div><p className="hero-eyebrow">AADITEE AGRAWAL <em/> SOFTWARE &amp; DATA ENGINEER</p><h1>I engineer data systems and build <i>software</i> that matters.</h1><p className="hero-sub">I’m a Computer Science graduate and aspiring Data Engineer with hands-on experience building data pipelines, software applications, and cloud-based solutions. I work with Python, SQL, PySpark, Microsoft Fabric, Azure, Databricks, and modern development technologies to turn complex requirements into practical solutions.</p><div className="actions"><a className="btn-primary" href="#software-projects">Software projects</a><a className="btn-secondary" href="#data-projects">Data projects</a></div><div className="stats"><div><b>{projects.length}</b><span>Projects</span></div><div><b>{skillsCount}</b><span>Skills</span></div><div><b>{certifications.length}</b><span>Selected credentials</span></div></div></div><HeroArt/><div className="hero-footer"><span/><i>Software</i> • <i>Data</i> • <i>AI</i> • <i>Engineering</i></div></section>
 }
-export function About() { return <section className="page-wrap section"><Fade><p className="kicker">01 — About</p><div className="split"><h2>Building software and <i>data systems.</i></h2><div><p className="lead">I’m a Computer Science Engineering graduate interested in both software and data engineering. My work spans building data solutions with Microsoft Fabric, PySpark, SQL, Python, and Azure, as well as software projects with React, TypeScript, .NET, and AI.</p><p>During my Software Engineer internship at Optimus Information, I worked on data ingestion, transformation, ETL pipelines, data quality, and analytics. I’m interested in creating reliable products and platforms, from the application layer through to the data systems behind them.</p><div className="education"><b>Education</b><span>Chandigarh University · B.E. Computer Science Engineering</span><small>Graduated 2026 · CGPA 7.85</small></div></div></div></Fade></section> }
+export function About() { return <section className="page-wrap section"><Fade><p className="kicker">01 — About</p><div className="split"><h2>Building software and <i>data systems.</i></h2><div><p className="lead">I’m a Computer Science Engineering graduate interested in building reliable software and scalable data systems. My experience spans data engineering, backend development, and cloud technologies, with hands-on work in Python, SQL, PySpark, Microsoft Fabric, and Azure.</p><p>During my six-month Software Engineer internship at Optimus Information, I worked on data engineering and software development initiatives, gaining experience with data ingestion, transformation, ETL pipelines, and data quality. I was also recognized as Performer of the Month for my contributions to a client project.</p><p>I enjoy solving engineering problems, learning new technologies, and building solutions that connect applications, data, and business needs.</p><div className="education"><b>Education</b><span>Chandigarh University · B.E. Computer Science Engineering</span><small>Graduated 2026 · CGPA 7.85</small></div></div></div></Fade></section> }
 export function Projects() {
   const renderProject = p => <article className={`project-card ${p.featured?"featured":""}`} key={p.title}><PipelineArt/><div className="project-meta"><span>{p.category}</span>{p.date&&<time>{p.date}</time>}</div><h3>{p.title}</h3><p>{p.text}</p><div className="tags">{p.tools.map(t=><small key={t}>{t}</small>)}</div>{p.github?<a className="project-github" href={p.github} target="_blank" rel="noreferrer" aria-label={`Open ${p.title} ${p.private?"private ":""}GitHub repository`} onClick={() => trackProjectClick(p.title)}>{p.private?"Private repository":"GitHub repository"} <ArrowUpRight size={15}/></a>:<span className="project-repo-unavailable">Repository not publicly linked</span>}</article>;
   return <section className="page-wrap section"><Fade><p className="kicker">02 — Selected work</p><h2>Systems with <i>purpose.</i></h2><div id="software-projects" className="project-track"><h3 className="project-track-title">Software Engineering</h3><div className="project-grid">{projects.filter(p=>p.track==="software").map(renderProject)}</div></div><div id="data-projects" className="project-track"><h3 className="project-track-title">Data Engineering &amp; AI</h3><div className="project-grid">{projects.filter(p=>p.track==="data").map(renderProject)}</div></div></Fade></section>
