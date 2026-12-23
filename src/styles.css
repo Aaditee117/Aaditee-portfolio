@@ -19,6 +19,9 @@
 .learning-note span{color:var(--muted);font-size:13px;line-height:1.45}
 .about-copy p{font-size:17px;line-height:1.7;margin:0 0 18px}
 .about-copy p:last-of-type{margin-bottom:0}
+.skill-group-title{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.skill-group-title>svg{color:var(--gold);flex:none}
+.skill-group-title h3{margin:0}
 @media(min-width:761px){.hero .stats{margin-top:83px}}
 @media(min-width:761px) and (max-width:1050px){.hero .stats>div{padding-right:14px;padding-left:14px}.hero .stats>div:first-child{padding-left:2px}.hero .stats span{font-size:13px}}
 @media(min-width:761px) and (max-width:850px){.hero .stats b{font-size:30px}.hero .stats span{font-size:12px}}
