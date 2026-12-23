@@ -29,11 +29,12 @@ export const skillGroups = {
 
 export const certifications = [
   ["Data & Cloud", "Fabric Data Engineer Associate DP-700", "Microsoft", "Jun 2026"],
+  ["AI & ML", "Databricks Certified Generative AI Engineer Associate", "Databricks", "Oct 2026"],
   ["Data & Cloud", "Fabric Analytics Engineer Associate DP-600", "Microsoft", "Aug 2026", "ID 483876460ABB4012"],
   ["Data & Cloud", "Azure Fundamentals AZ-900", "Microsoft", "Apr 2026"],
   ["Data & Cloud", "SQL: A Practical Introduction for Querying Databases", "IBM", "Jun 2025"],
-  ["AI & ML", "Databricks Certified Generative AI Engineer Associate", "Databricks", "Oct 2026"],
-  ["Programming", "Java Full Stack Specialization", "Coursera"],
+  ["Data & Cloud", "Cloud Computing — Elite Silver Certification", "NPTEL"],
+  ["Programming", "Python for Everybody Specialization", "University of Michigan"],
   ["Programming", "Django for Everybody Specialization", "University of Michigan", "Mar 2025"],
   ["Programming", "Algorithmic Toolbox", "UC San Diego", "Jun 2025"]
 ].map(([category, title, issuer, date, id]) => ({ category, title, issuer, date, id }));
