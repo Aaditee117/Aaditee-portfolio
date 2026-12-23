@@ -26,7 +26,8 @@ I am a Data Engineer with hands-on experience in Microsoft Fabric, PySpark, SQL,
 | --- | --- | --- |
 | [Medallion Lakehouse & BI Reporting Pipeline](https://github.com/Aaditee117/medallion-lakehouse) | Bronze-Silver-Gold lakehouse, star schema, and Power BI sales dashboards | Microsoft Fabric, PySpark, Delta Lake, Power BI |
 | [Data Pipeline using Microsoft Fabric & PySpark](https://github.com/Aaditee117/lego-data-engineering-project-) | End-to-end batch pipeline with curated Delta tables and partitioning | Microsoft Fabric, PySpark, ADLS, Delta Lake |
-| [Incremental CDC Data Ingestion Pipeline](https://github.com/Aaditee117/Jira-to-azure-migration) | Incremental SQL Server CDC ingestion with SCD Type 2 transformations | Azure Data Factory, SQL Server, Cosmos DB, Docker |
+| Incremental CDC Data Ingestion Pipeline | Incremental SQL Server CDC ingestion with SCD Type 2 transformations | Azure Data Factory, SQL Server, Cosmos DB, Docker |
+| [Jira to Azure DevOps Migration Tool](https://github.com/Aaditee117/Jira-to-azure-migration) | Preview and migrate Jira work items with field mapping, dry runs, and per-item results | Python, FastAPI, Jira REST API, Azure DevOps REST API, JavaScript |
 
 ## Tech Stack
 
