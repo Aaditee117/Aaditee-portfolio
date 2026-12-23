@@ -19,8 +19,8 @@ export const projects = [
 ];
 
 export const skillGroups = {
-  Programming: ["Python", "SQL", "C++", "HTML", "CSS"],
-  "Software Engineering": ["React", "TypeScript", "C# / .NET", "REST APIs", "OOP", "Data Structures & Algorithms", "Git / GitHub", "Docker", "CI/CD", "Django", "Agile"],
+  Programming: ["Python", "SQL", "C++", "TypeScript"],
+  "Software Engineering": ["React", "C# / .NET", "REST APIs", "OOP", "Data Structures & Algorithms", "Git / GitHub", "Docker", "CI/CD", "Django", "Agile"],
   "Data Engineering": ["Microsoft Fabric", "Databricks", "PySpark", "Azure Data Factory", "Delta Lake", "ETL / ELT", "Data Modeling", "Data Warehousing", "Data Quality", "Lakehouse Architecture"],
   "Cloud & Databases": ["Microsoft Azure", "ADLS Gen2", "Azure Blob Storage", "Azure SQL", "SQL Server", "MySQL", "Cosmos DB"],
   "Analytics & BI": ["Power BI", "DAX", "Excel", "Pandas", "NumPy", "Matplotlib"],
