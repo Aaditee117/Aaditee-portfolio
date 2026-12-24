@@ -60,20 +60,4 @@ export const trackProjectClick = (project) => send("project_click", project);
 export const trackResumeDownload = () => send("resume_download");
 export const trackContactClick = (channel) => send("contact_click", channel);
 export const trackSessionEnd = () => send("session_end", `${Math.round((Date.now() - startedAt) / 1000)}s`);
-export function requestLocationShare() {
-  return new Promise((resolve, reject) => {
-    if (!navigator.geolocation) {
-      reject(new Error("Location is not available in this browser."));
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(({ coords }) => {
-      send("location_share", "visitor opted in", {
-        location: `${coords.latitude.toFixed(6)}, ${coords.longitude.toFixed(6)}`,
-        locationAccuracyMeters: Math.round(coords.accuracy),
-      });
-      resolve();
-    }, reject, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
-  });
-}
-
 if (typeof window !== "undefined") window.addEventListener("pagehide", trackSessionEnd);

@@ -9,7 +9,7 @@ const { GOOGLE_SERVICE_ACCOUNT_EMAIL, GOOGLE_PRIVATE_KEY, SHEET_ID, ALLOWED_ORIG
 const required = [GOOGLE_SERVICE_ACCOUNT_EMAIL, GOOGLE_PRIVATE_KEY, SHEET_ID];
 if (required.some((value) => !value)) throw new Error("Missing Google Sheets analytics configuration. See server/.env.example.");
 
-const permittedEvents = new Set(["page_view", "session_end", "project_click", "resume_download", "contact_click", "location_share"]);
+const permittedEvents = new Set(["page_view", "session_end", "project_click", "resume_download", "contact_click"]);
 const analyticsSheetTitle = "Site Analytics";
 const overviewSheetTitle = "Overview";
 const analyticsHeaders = [
@@ -193,15 +193,12 @@ app.post("/api/track", async (request, response) => {
   const ip = clientIp(request);
   if (rateLimited(ip)) return response.status(429).json({ error: "Rate limit exceeded" });
 
-  const { sessionId, eventType, detail = "", screenResolution = "", language = "", timezone = "", referrer = "", visitorType = "", connectionType = "", touchSupport = "", colorDepth = "", platform = "", location = "", locationAccuracyMeters = "" } = request.body || {};
+  const { sessionId, eventType, detail = "", screenResolution = "", language = "", timezone = "", referrer = "", visitorType = "", connectionType = "", touchSupport = "", colorDepth = "", platform = "" } = request.body || {};
   if (!sessionId || !permittedEvents.has(eventType)) return response.status(400).json({ error: "Invalid analytics event" });
 
   const { device, browser, os } = requestDetails(request);
   const ipCity = cityFromIp(ip);
-  const preciseLocation = eventType === "location_share" && typeof location === "string" && location.length <= 80 ? location : "";
-  const validLocation = [ipCity, preciseLocation].filter(Boolean).join(" · ");
-  const validAccuracy = eventType === "location_share" && Number.isFinite(Number(locationAccuracyMeters)) ? Math.max(0, Math.round(Number(locationAccuracyMeters))) : "";
-  const row = [formatIstTimestamp(), sessionId, ip, validLocation, validAccuracy, eventType, detail, device, browser, os, screenResolution, language, timezone, referrer, visitorType, connectionType, touchSupport, colorDepth, platform];
+  const row = [formatIstTimestamp(), sessionId, ip, ipCity, "", eventType, detail, device, browser, os, screenResolution, language, timezone, referrer, visitorType, connectionType, touchSupport, colorDepth, platform];
   try {
     await ensureAnalyticsSheets();
     // Anchor table detection to the timestamp column; blank optional fields must not shift the row right.
