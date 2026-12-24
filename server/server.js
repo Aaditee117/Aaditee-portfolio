@@ -1,6 +1,7 @@
 import "dotenv/config";
 import cors from "cors";
 import express from "express";
+import geoip from "geoip-lite";
 import { google } from "googleapis";
 import UAParser from "ua-parser-js";
 
@@ -12,7 +13,7 @@ const permittedEvents = new Set(["page_view", "session_end", "project_click", "r
 const analyticsSheetTitle = "Site Analytics";
 const overviewSheetTitle = "Overview";
 const analyticsHeaders = [
-  "Timestamp (IST)", "Session ID", "Visitor IP Address", "Visitor Location (opt-in)", "Accuracy (meters)",
+  "Timestamp (IST)", "Session ID", "Visitor IP Address", "Location", "Accuracy (meters)",
   "Event", "Page / Action", "Device", "Browser", "Operating System", "Screen Resolution", "Language", "Visitor Timezone", "Referrer", "Visitor Type", "Connection Type",
   "Touch Support", "Color Depth", "Platform",
 ];
@@ -64,9 +65,13 @@ async function ensureAnalyticsSheets() {
       });
 
       const { data: previousAnalytics } = await sheets.spreadsheets.values.get({ spreadsheetId, range: `'${analyticsSheetTitle}'!A1:S` });
-      const oldLayout = previousAnalytics.values?.[0]?.[3] === "Event";
-      if (oldLayout && previousAnalytics.values.length > 1) {
-        const shiftedRows = previousAnalytics.values.slice(1).map((row) => [...row.slice(0, 3), "", "", ...row.slice(3, 17)]);
+      const existingLocationHeader = previousAnalytics.values?.[0]?.[3] || "";
+      const oldLayout = existingLocationHeader === "Event";
+      const accuracyWithoutLocation = existingLocationHeader === "Visitor Location Accuracy (meters)" || existingLocationHeader === "Accuracy (meters)";
+      if ((oldLayout || accuracyWithoutLocation) && previousAnalytics.values.length > 1) {
+        const shiftedRows = previousAnalytics.values.slice(1).map((row) => oldLayout
+          ? [...row.slice(0, 3), "", "", ...row.slice(3, 17)]
+          : [...row.slice(0, 3), "", ...row.slice(3, 18)]);
         await sheets.spreadsheets.values.update({
           spreadsheetId, range: `'${analyticsSheetTitle}'!A2:S`, valueInputOption: "RAW",
           requestBody: { values: shiftedRows },
@@ -110,6 +115,13 @@ async function ensureAnalyticsSheets() {
       });
 
       const { data: currentAnalytics } = await sheets.spreadsheets.values.get({ spreadsheetId, range: `'${analyticsSheetTitle}'!A2:S` });
+      const locationBackfill = (currentAnalytics.values || []).flatMap((row, index) => {
+        const city = cityFromIp(row[2]);
+        return city && !row[3] ? [{ range: `'${analyticsSheetTitle}'!D${index + 2}`, values: [[city]] }] : [];
+      });
+      if (locationBackfill.length) {
+        await sheets.spreadsheets.values.batchUpdate({ spreadsheetId, requestBody: { valueInputOption: "RAW", data: locationBackfill } });
+      }
       if (!currentAnalytics.values?.length) {
         const { data: legacy } = await sheets.spreadsheets.values.get({ spreadsheetId, range: "Sheet1!A:AC" });
         const migrated = [];
@@ -140,6 +152,13 @@ async function ensureAnalyticsSheets() {
 
 function clientIp(request) {
   return request.headers["x-forwarded-for"]?.split(",")[0].trim() || request.socket.remoteAddress || "unknown";
+}
+
+function cityFromIp(ip) {
+  const result = geoip.lookup(ip);
+  if (!result) return "";
+  const country = result.country ? new Intl.DisplayNames(["en"], { type: "region" }).of(result.country) : "";
+  return [result.city, result.region, country].filter(Boolean).join(", ");
 }
 
 function rateLimited(ip) {
@@ -178,7 +197,9 @@ app.post("/api/track", async (request, response) => {
   if (!sessionId || !permittedEvents.has(eventType)) return response.status(400).json({ error: "Invalid analytics event" });
 
   const { device, browser, os } = requestDetails(request);
-  const validLocation = eventType === "location_share" && typeof location === "string" && location.length <= 80 ? location : "";
+  const ipCity = cityFromIp(ip);
+  const preciseLocation = eventType === "location_share" && typeof location === "string" && location.length <= 80 ? location : "";
+  const validLocation = [ipCity, preciseLocation].filter(Boolean).join(" · ");
   const validAccuracy = eventType === "location_share" && Number.isFinite(Number(locationAccuracyMeters)) ? Math.max(0, Math.round(Number(locationAccuracyMeters))) : "";
   const row = [formatIstTimestamp(), sessionId, ip, validLocation, validAccuracy, eventType, detail, device, browser, os, screenResolution, language, timezone, referrer, visitorType, connectionType, touchSupport, colorDepth, platform];
   try {
