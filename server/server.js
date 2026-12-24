@@ -8,12 +8,12 @@ const { GOOGLE_SERVICE_ACCOUNT_EMAIL, GOOGLE_PRIVATE_KEY, SHEET_ID, ALLOWED_ORIG
 const required = [GOOGLE_SERVICE_ACCOUNT_EMAIL, GOOGLE_PRIVATE_KEY, SHEET_ID];
 if (required.some((value) => !value)) throw new Error("Missing Google Sheets analytics configuration. See server/.env.example.");
 
-const permittedEvents = new Set(["page_view", "session_end", "project_click", "resume_download", "contact_click"]);
+const permittedEvents = new Set(["page_view", "session_end", "project_click", "resume_download", "contact_click", "location_share"]);
 const analyticsSheetTitle = "Site Analytics";
 const overviewSheetTitle = "Overview";
 const analyticsHeaders = [
-  "Timestamp (IST)", "Session ID", "Visitor IP Address", "Event", "Page / Action", "Device", "Browser", "Operating System",
-  "Screen Resolution", "Language", "Visitor Timezone", "Referrer", "Visitor Type", "Connection Type",
+  "Timestamp (IST)", "Session ID", "Visitor IP Address", "Visitor Location (opt-in)", "Accuracy (meters)",
+  "Event", "Page / Action", "Device", "Browser", "Operating System", "Screen Resolution", "Language", "Visitor Timezone", "Referrer", "Visitor Type", "Connection Type",
   "Touch Support", "Color Depth", "Platform",
 ];
 const istFormatter = new Intl.DateTimeFormat("en-CA", {
@@ -63,8 +63,17 @@ async function ensureAnalyticsSheets() {
         requestBody: { requests: [{ updateSpreadsheetProperties: { properties: { timeZone: "Asia/Kolkata" }, fields: "timeZone" } }] },
       });
 
+      const { data: previousAnalytics } = await sheets.spreadsheets.values.get({ spreadsheetId, range: `'${analyticsSheetTitle}'!A1:S` });
+      const oldLayout = previousAnalytics.values?.[0]?.[3] === "Event";
+      if (oldLayout && previousAnalytics.values.length > 1) {
+        const shiftedRows = previousAnalytics.values.slice(1).map((row) => [...row.slice(0, 3), "", "", ...row.slice(3, 17)]);
+        await sheets.spreadsheets.values.update({
+          spreadsheetId, range: `'${analyticsSheetTitle}'!A2:S`, valueInputOption: "RAW",
+          requestBody: { values: shiftedRows },
+        });
+      }
       await sheets.spreadsheets.values.update({
-        spreadsheetId, range: `'${analyticsSheetTitle}'!A1:Q1`, valueInputOption: "RAW",
+        spreadsheetId, range: `'${analyticsSheetTitle}'!A1:S1`, valueInputOption: "RAW",
         requestBody: { values: [analyticsHeaders] },
       });
       const overviewRows = [
@@ -73,16 +82,16 @@ async function ensureAnalyticsSheets() {
         [],
         ["Metric", "Count"],
         ["Total events", `=COUNTA('${analyticsSheetTitle}'!B2:B)`],
-        ["Page views", `=COUNTIF('${analyticsSheetTitle}'!D2:D,"page_view")`],
-        ["Project clicks", `=COUNTIF('${analyticsSheetTitle}'!D2:D,"project_click")`],
-        ["Resume downloads", `=COUNTIF('${analyticsSheetTitle}'!D2:D,"resume_download")`],
-        ["Contact clicks", `=COUNTIF('${analyticsSheetTitle}'!D2:D,"contact_click")`],
+        ["Page views", `=COUNTIF('${analyticsSheetTitle}'!F2:F,"page_view")`],
+        ["Project clicks", `=COUNTIF('${analyticsSheetTitle}'!F2:F,"project_click")`],
+        ["Resume downloads", `=COUNTIF('${analyticsSheetTitle}'!F2:F,"resume_download")`],
+        ["Contact clicks", `=COUNTIF('${analyticsSheetTitle}'!F2:F,"contact_click")`],
         [],
         ["Most viewed pages"],
-        [`=QUERY('${analyticsSheetTitle}'!D2:E,"select E,count(E) where D='page_view' and E is not null group by E order by count(E) desc label E 'Page', count(E) 'Views'",0)`],
+        [`=QUERY('${analyticsSheetTitle}'!F2:G,"select G,count(G) where F='page_view' and G is not null group by G order by count(G) desc label G 'Page', count(G) 'Views'",0)`],
         [],
         ["Most clicked projects"],
-        [`=QUERY('${analyticsSheetTitle}'!D2:E,"select E,count(E) where D='project_click' and E is not null group by E order by count(E) desc label E 'Project', count(E) 'Clicks'",0)`],
+        [`=QUERY('${analyticsSheetTitle}'!F2:G,"select G,count(G) where F='project_click' and G is not null group by G order by count(G) desc label G 'Project', count(G) 'Clicks'",0)`],
       ];
       await sheets.spreadsheets.values.update({
         spreadsheetId, range: `'${overviewSheetTitle}'!A1:D15`, valueInputOption: "USER_ENTERED",
@@ -100,7 +109,7 @@ async function ensureAnalyticsSheets() {
         ] },
       });
 
-      const { data: currentAnalytics } = await sheets.spreadsheets.values.get({ spreadsheetId, range: `'${analyticsSheetTitle}'!A2:Q` });
+      const { data: currentAnalytics } = await sheets.spreadsheets.values.get({ spreadsheetId, range: `'${analyticsSheetTitle}'!A2:S` });
       if (!currentAnalytics.values?.length) {
         const { data: legacy } = await sheets.spreadsheets.values.get({ spreadsheetId, range: "Sheet1!A:AC" });
         const migrated = [];
@@ -112,7 +121,7 @@ async function ensureAnalyticsSheets() {
             const [timestamp, sessionId, eventType, detail, device, browser, os, screenResolution, language, visitorTimezone, referrer, visitorType, connectionType, touchSupport, colorDepth, platform] = record;
             if (!sessionId || String(sessionId).startsWith("codex-") || !permittedEvents.has(eventType)) continue;
             const parsedTimestamp = new Date(timestamp);
-            migrated.push([formatIstTimestamp(Number.isNaN(parsedTimestamp.getTime()) ? new Date() : parsedTimestamp), sessionId, "", eventType, detail || "", device || "", browser || "", os || "", screenResolution || "", language || "", visitorTimezone || "", referrer || "", visitorType || "", connectionType || "", touchSupport || "", colorDepth || "", platform || ""]);
+            migrated.push([formatIstTimestamp(Number.isNaN(parsedTimestamp.getTime()) ? new Date() : parsedTimestamp), sessionId, "", "", "", eventType, detail || "", device || "", browser || "", os || "", screenResolution || "", language || "", visitorTimezone || "", referrer || "", visitorType || "", connectionType || "", touchSupport || "", colorDepth || "", platform || ""]);
           }
         }
         if (migrated.length) {
@@ -165,11 +174,13 @@ app.post("/api/track", async (request, response) => {
   const ip = clientIp(request);
   if (rateLimited(ip)) return response.status(429).json({ error: "Rate limit exceeded" });
 
-  const { sessionId, eventType, detail = "", screenResolution = "", language = "", timezone = "", referrer = "", visitorType = "", connectionType = "", touchSupport = "", colorDepth = "", platform = "" } = request.body || {};
+  const { sessionId, eventType, detail = "", screenResolution = "", language = "", timezone = "", referrer = "", visitorType = "", connectionType = "", touchSupport = "", colorDepth = "", platform = "", location = "", locationAccuracyMeters = "" } = request.body || {};
   if (!sessionId || !permittedEvents.has(eventType)) return response.status(400).json({ error: "Invalid analytics event" });
 
   const { device, browser, os } = requestDetails(request);
-  const row = [formatIstTimestamp(), sessionId, ip, eventType, detail, device, browser, os, screenResolution, language, timezone, referrer, visitorType, connectionType, touchSupport, colorDepth, platform];
+  const validLocation = eventType === "location_share" && typeof location === "string" && location.length <= 80 ? location : "";
+  const validAccuracy = eventType === "location_share" && Number.isFinite(Number(locationAccuracyMeters)) ? Math.max(0, Math.round(Number(locationAccuracyMeters))) : "";
+  const row = [formatIstTimestamp(), sessionId, ip, validLocation, validAccuracy, eventType, detail, device, browser, os, screenResolution, language, timezone, referrer, visitorType, connectionType, touchSupport, colorDepth, platform];
   try {
     await ensureAnalyticsSheets();
     // Anchor table detection to the timestamp column; blank optional fields must not shift the row right.

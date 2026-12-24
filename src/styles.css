@@ -67,6 +67,7 @@
 @media(max-width:760px){.hero-art.switchable-art{height:auto;min-height:0;margin-top:24px;padding:0;transform:none;top:0}.track-stage,.process-view{min-height:0}.process-visual{min-height:135px}.data-visual{width:60%;max-width:250px}.software-process-visual svg{width:78px}.process-content h3{font-size:22px}.process-stages li{padding:8px 0}.track-switcher{transform:translateY(6px)}.track-switcher button{font-size:13px}}
 @media(max-width:760px){.nav-links{display:none}.nav-resume-btn{display:inline-flex;padding:5px 12px;font-size:10px}.mobile-menu{gap:10px;padding-right:14px;padding-left:14px}.mobile-menu button{font-size:10px}.mobile-menu a{display:none}}
 @media(max-width:360px){.mobile-menu{gap:4px;padding-right:12px;padding-left:12px}.mobile-menu button{font-size:9px}}
+.location-share{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin-top:20px}.location-share button{border:1px solid var(--line);border-radius:4px;background:transparent;color:var(--ink);padding:10px 14px;font:inherit;cursor:pointer}.location-share button:hover,.location-share button:focus-visible{border-color:var(--gold);color:var(--gold)}.location-share small{color:var(--muted);font-size:12px}
 .project-switcher{align-self:flex-start;margin-top:24px;transform:none}
 .project-track{margin-top:30px}
 .project-track .project-grid{margin-top:24px}
